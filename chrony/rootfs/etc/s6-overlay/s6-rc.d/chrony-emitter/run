@@ -1,0 +1,13 @@
+#!/command/with-contenv bashio
+# shellcheck shell=bash
+# Logs new and stale NTP clients and sync-status changes; see docs/design.md.
+export EMITTER_INTERVAL EMITTER_STALE_MINUTES EMITTER_OFFSET_MS
+export EMITTER_SYSLOG_HOST EMITTER_SYSLOG_PORT
+
+EMITTER_INTERVAL=$(bashio::config 'emitter_interval_seconds')
+EMITTER_STALE_MINUTES=$(bashio::config 'client_stale_minutes')
+EMITTER_OFFSET_MS=$(bashio::config 'offset_threshold_ms')
+EMITTER_SYSLOG_HOST=$(bashio::config 'syslog_host' '')
+EMITTER_SYSLOG_PORT=$(bashio::config 'syslog_port')
+
+exec /usr/local/bin/chrony-emitter loop

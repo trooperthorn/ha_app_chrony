@@ -5,12 +5,18 @@
 # Runs chrony daemon
 # ==============================================================================
 declare -a options
-
-bashio::log.info "Starting chronyd..."
+declare -a interfaces
 
 options+=(-d)
 if bashio::config.false 'set_system_clock'; then
     options+=(-x)
 fi
 
+if bashio::config.has_value 'enforce_interfaces'; then
+    mapfile -t interfaces < <(bashio::config 'enforce_interfaces')
+    /usr/local/bin/chrony-redirect add "${interfaces[@]}" \
+        || bashio::exit.nok 'Could not install the NTP redirect chain.'
+fi
+
+bashio::log.info "Starting chronyd..."
 exec chronyd "${options[@]}"

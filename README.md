@@ -1,105 +1,23 @@
-# Home Assistant Community App: chrony
+# chrony app for Home Assistant (local NTP with logging)
 
-[![GitHub Release][releases-shield]][releases]
-![Project Stage][project-stage-shield]
-[![License][license-shield]](LICENSE.md)
+A fork of the Home Assistant Community App
+[hassio-addons/app-chrony](https://github.com/hassio-addons/app-chrony)
+(v6.1.0) that logs chrony's sync status and its NTP clients, reports changes
+as RFC 5424 syslog, and can redirect NTP on chosen host interfaces to itself.
 
-[![Github Actions][github-actions-shield]][github-actions]
-![Project Maintenance][maintenance-shield]
-[![GitHub Activity][commits-shield]][commits]
+[![Add repository][repo-badge]][repo-link]
 
-[![Buy me a coffee][buymeacoffee-shield]][buymeacoffee]
+- User documentation, options, the security rating and the rollback:
+  [chrony/DOCS.md](chrony/DOCS.md)
+- Design, security reasoning, decisions and open items:
+  [docs/README.md](docs/README.md)
+- Changes: [chrony/CHANGELOG.md](chrony/CHANGELOG.md)
 
-chrony NTP Server.
-
-## About
-
-An NTP server accessible by all hosts on the local network, useful for setting
-time on devices with controlled internet access (such as cameras).
-The app can also be used to set the system clock.
-
-[:books: Read the full app documentation][docs]
-
-## Support
-
-Got questions?
-
-You have several options to get them answered:
-
-- The [Home Assistant Community Apps Discord chat server][discord] for app
-  support and feature requests.
-- The [Home Assistant Discord chat server][discord-ha] for general Home
-  Assistant discussions and questions.
-- The Home Assistant [Community Forum][forum].
-- Join the [Reddit subreddit][reddit] in [/r/homeassistant][reddit]
-
-You could also [open an issue here][issue] GitHub.
-
-## Contributing
-
-This is an active open-source project. We are always open to people who want to
-use the code or contribute to it.
-
-We have set up a separate document containing our
-[contribution guidelines](.github/CONTRIBUTING.md).
-
-Thank you for being involved! :heart_eyes:
-
-## Authors & contributors
-
-The original setup of this repository is by [Paul Sinclair][sinclairpaul].
-
-For a full list of all authors and contributors,
-check [the contributor's page][contributors].
-
-## We have got some Home Assistant apps for you
-
-Want some more functionality to your Home Assistant instance?
-
-We have created multiple apps for Home Assistant. For a full list, check out
-our [GitHub Repository][repository].
+The app is experimental until it has run on a live Home Assistant OS host.
 
 ## License
 
-MIT License
+MIT, as upstream. See [LICENSE.md](LICENSE.md).
 
-Copyright (c) 2019-2026 Paul Sinclair
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-[buymeacoffee-shield]: https://www.buymeacoffee.com/assets/img/guidelines/download-assets-sm-2.svg
-[buymeacoffee]: https://www.buymeacoffee.com/sinclairpaul
-[commits-shield]: https://img.shields.io/github/commit-activity/y/hassio-addons/app-chrony.svg
-[commits]: https://github.com/hassio-addons/app-chrony/commits/main
-[contributors]: https://github.com/hassio-addons/app-chrony/graphs/contributors
-[discord-ha]: https://discord.gg/c5DvZ4e
-[discord]: https://discord.me/hassioaddons
-[docs]: https://github.com/hassio-addons/app-chrony/blob/main/chrony/DOCS.md
-[forum]: https://community.home-assistant.io/t/community-hass-io-xxxxx/xxxxx
-[github-actions-shield]: https://github.com/hassio-addons/app-chrony/workflows/CI/badge.svg
-[github-actions]: https://github.com/hassio-addons/app-chrony/actions
-[issue]: https://github.com/hassio-addons/app-chrony/issues
-[license-shield]: https://img.shields.io/github/license/hassio-addons/app-chrony.svg
-[maintenance-shield]: https://img.shields.io/maintenance/yes/2026.svg
-[project-stage-shield]: https://img.shields.io/badge/project%20stage-production%20ready-brightgreen.svg
-[reddit]: https://reddit.com/r/homeassistant
-[releases-shield]: https://img.shields.io/github/release/hassio-addons/app-chrony.svg
-[releases]: https://github.com/hassio-addons/app-chrony/releases
-[repository]: https://github.com/hassio-addons/repository
-[sinclairpaul]: https://github.com/sinclairpaul
+[repo-badge]: https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg
+[repo-link]: https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Ftrooperthorn%2Fha_app_chrony

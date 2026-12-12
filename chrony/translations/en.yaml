@@ -1,0 +1,48 @@
+---
+configuration:
+  log_level:
+    name: Log level
+    description: How much the app writes to its log.
+  set_system_clock:
+    name: Set the system clock
+    description: >-
+      Let chrony discipline the host clock. Exactly one of this app or the
+      host's own NTP may do that; see the documentation.
+  mode:
+    name: Source mode
+    description: Use a pool name (pool) or a list of servers (server).
+  ntp_pool:
+    name: NTP pool
+    description: Pool name used in pool mode.
+  ntp_server:
+    name: NTP servers
+    description: Server names or addresses used in server mode.
+  allow:
+    name: Allowed client networks
+    description: >-
+      Networks chrony answers, as addresses or CIDR subnets. Nothing outside
+      this list is served.
+  emitter_interval_seconds:
+    name: Emitter interval (seconds)
+    description: How often the client and sync-status table is read and compared.
+  client_stale_minutes:
+    name: Client stale after (minutes)
+    description: A client not heard from for this long is logged as stale.
+  offset_threshold_ms:
+    name: Offset threshold (ms)
+    description: >-
+      A system clock offset above this is logged as a warning, and its return
+      below it as a recovery.
+  syslog_host:
+    name: Syslog host
+    description: >-
+      Address of an RFC 5424 UDP syslog receiver, such as the HA SOC Probe.
+      Empty sends nothing.
+  syslog_port:
+    name: Syslog port
+    description: UDP port of the syslog receiver.
+  enforce_interfaces:
+    name: Enforce on interfaces
+    description: >-
+      Host interfaces whose NTP traffic is redirected to this app whatever
+      server a device asked for. Empty adds no firewall rule.
