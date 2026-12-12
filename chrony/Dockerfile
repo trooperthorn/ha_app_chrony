@@ -16,7 +16,10 @@ RUN \
     && rm -f /usr/bin/tempio
 
 COPY rootfs /
+# The Marketplace copy of rootfs carries no executable bits.
 RUN chmod 0755 \
+    /etc/s6-overlay/s6-rc.d/*/run \
+    /etc/s6-overlay/s6-rc.d/chrony/finish \
     /usr/local/bin/chrony-emitter \
     /usr/local/bin/chrony-redirect
 

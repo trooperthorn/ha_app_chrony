@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.12.2
+
+- Fix: the app stopped at start with `init-chrony/run: Permission denied`
+  (exit 126) when installed from the Marketplace, because that copy of the
+  files carries no executable bits. The image now sets them on every s6
+  `run` and `finish` script, and CI builds from a copy with all file modes
+  set to 0644.
+
 ## 2026.12.12.1
 
 First release of the fork of `hassio-addons/app-chrony` v6.1.0.

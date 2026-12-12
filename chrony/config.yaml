@@ -1,6 +1,6 @@
 ---
 name: chrony (local NTP with logging)
-version: "2026.12.12.1"
+version: "2026.12.12.2"
 slug: chrony
 description: >-
   Local NTP server that logs its sync status and its clients, and can force
