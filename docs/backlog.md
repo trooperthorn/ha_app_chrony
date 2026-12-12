@@ -8,5 +8,6 @@
 - 2026-12-12: Write and test an AppArmor profile (+1 rating).
 - 2026-12-12: Decide whether to redirect IPv6 NTP (ip6tables) as well.
 - 2026-12-12: Set the release GitHub App variable and secret on this
-  repository, and apply the baseline settings and branch protection.
+  repository. Merge settings, branch protection, immutable releases and
+  secret scanning push protection were applied the same day.
 - 2026-12-12: Add the repository to the Forgejo mirror list.
