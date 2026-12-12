@@ -1,0 +1,45 @@
+# Shell lint, image build, the emitter test and the behavioural smoke test; release.yml calls it so the same checks gate every release.
+name: Test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Shell syntax and lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Shell syntax and ShellCheck
+        run: |
+          set -euo pipefail
+          files=(
+            chrony/rootfs/etc/s6-overlay/s6-rc.d/init-chrony/run
+            chrony/rootfs/etc/s6-overlay/s6-rc.d/chrony/run
+            chrony/rootfs/etc/s6-overlay/s6-rc.d/chrony/finish
+            chrony/rootfs/etc/s6-overlay/s6-rc.d/chrony-emitter/run
+            chrony/rootfs/usr/local/bin/chrony-emitter
+            chrony/rootfs/usr/local/bin/chrony-redirect
+            scripts/smoke_test.sh
+            scripts/emitter_test.sh
+          )
+          for f in "${files[@]}"; do bash -n "$f"; done
+          shellcheck --shell=bash --exclude=SC1091 "${files[@]}"
+
+  image-tests:
+    name: App image builds, emits, serves and redirects
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the app image
+        run: docker build --tag local/app-chrony:${{ github.sha }} chrony
+      - name: Emitter change detection
+        run: scripts/emitter_test.sh local/app-chrony:${{ github.sha }}
+      - name: Smoke test
+        run: scripts/smoke_test.sh local/app-chrony:${{ github.sha }}

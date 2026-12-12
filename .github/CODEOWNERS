@@ -1,1 +1,4 @@
-.github/* @frenck
+# Security-sensitive runtime and delivery surfaces require owner review.
+/chrony/ @trooperthorn
+/.github/workflows/ @trooperthorn
+/SECURITY.md @trooperthorn

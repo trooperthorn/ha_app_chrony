@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# Reads chronyc's client and tracking tables, compares them with the previous
+# run, and reports only changes: to stdout (the app log) and, when
+# EMITTER_SYSLOG_HOST is set, as RFC 5424 over UDP.
+# Usage: chrony-emitter once | loop
+set -uo pipefail
+
+readonly INTERVAL="${EMITTER_INTERVAL:-60}"
+readonly STALE_SECONDS="$(( ${EMITTER_STALE_MINUTES:-60} * 60 ))"
+readonly OFFSET_MS="${EMITTER_OFFSET_MS:-10}"
+readonly SYSLOG_HOST="${EMITTER_SYSLOG_HOST:-}"
+readonly SYSLOG_PORT="${EMITTER_SYSLOG_PORT:-5514}"
+readonly STATE_DIR="${EMITTER_STATE_DIR:-/run/chrony-emitter}"
+readonly LOG_DIR="${EMITTER_LOG_DIR:-/data/chrony/log}"
+readonly LOG_MAX_BYTES="${EMITTER_LOG_MAX_BYTES:-5242880}"
+readonly CHRONYC="${EMITTER_CHRONYC:-chronyc}"
+# RFC 5424 facility 12 is the NTP subsystem.
+readonly FACILITY=12
+HOST_FIELD="$(hostname 2>/dev/null || echo -)"
+readonly HOST_FIELD
+
+declare -A SEVERITY_NAME=([3]=ERROR [4]=WARNING [5]=NOTICE [6]=INFO)
+
+emit() {
+    local severity="$1" msgid="$2" text="$3"
+    printf '[%s] %s: %s %s\n' "$(date +%H:%M:%S)" \
+        "${SEVERITY_NAME[${severity}]}" "${msgid}" "${text}"
+    [[ -n "${SYSLOG_HOST}" ]] || return 0
+    local line
+    line="<$(( FACILITY * 8 + severity ))>1 $(date -u +%Y-%m-%dT%H:%M:%SZ) ${HOST_FIELD} chrony - ${msgid} - ${text}"
+    if ! { printf '%s' "${line}" > "/dev/udp/${SYSLOG_HOST}/${SYSLOG_PORT}"; } 2>/dev/null; then
+        printf '[%s] WARNING: syslog send to %s:%s failed\n' "$(date +%H:%M:%S)" \
+            "${SYSLOG_HOST}" "${SYSLOG_PORT}"
+    fi
+}
+
+offset_is_high() {
+    awk -v o="$1" -v t="${OFFSET_MS}" 'BEGIN { if (o < 0) o = -o; exit !(o * 1000 > t) }'
+}
+
+check_tracking() {
+    local csv refid refname stratum leap offset offset_ms offset_state
+    local old_stratum='' old_leap='' old_offset_state='' first=0
+    if ! csv="$("${CHRONYC}" -n -c tracking 2>/dev/null)" || [[ -z "${csv}" ]]; then
+        if [[ ! -f "${STATE_DIR}/chronyc_down" ]]; then
+            emit 4 CHRONYC_UNAVAILABLE "detail=chronyc_tracking_failed"
+            : > "${STATE_DIR}/chronyc_down"
+        fi
+        return 1
+    fi
+    if [[ -f "${STATE_DIR}/chronyc_down" ]]; then
+        rm -f "${STATE_DIR}/chronyc_down"
+        emit 5 CHRONYC_AVAILABLE "detail=chronyc_tracking_ok"
+    fi
+
+    IFS=, read -r refid refname stratum _ offset _ _ _ _ _ _ _ _ leap <<< "${csv}"
+    offset_ms="$(awk -v o="${offset}" 'BEGIN { printf "%.3f", o * 1000 }')"
+    if offset_is_high "${offset}"; then offset_state=high; else offset_state=ok; fi
+    local summary="ref=${refname} refid=${refid} stratum=${stratum} leap=\"${leap}\" offset_ms=${offset_ms}"
+
+    if [[ -f "${STATE_DIR}/tracking" ]]; then
+        IFS='|' read -r old_stratum old_leap old_offset_state < "${STATE_DIR}/tracking"
+    else
+        first=1
+    fi
+    printf '%s|%s|%s\n' "${stratum}" "${leap}" "${offset_state}" > "${STATE_DIR}/tracking"
+
+    if (( first )); then
+        emit 6 SYNC_STATUS "${summary}"
+        [[ "${leap}" == "Not synchronised" ]] && emit 4 LEAP_CHANGE "from=none ${summary}"
+        [[ "${offset_state}" == high ]] && emit 4 OFFSET_HIGH "threshold_ms=${OFFSET_MS} ${summary}"
+        return 0
+    fi
+    if [[ "${stratum}" != "${old_stratum}" ]]; then
+        emit 5 STRATUM_CHANGE "from=${old_stratum} ${summary}"
+    fi
+    if [[ "${leap}" != "${old_leap}" ]]; then
+        if [[ "${leap}" == "Normal" ]]; then
+            emit 5 LEAP_CHANGE "from=\"${old_leap}\" ${summary}"
+        else
+            emit 4 LEAP_CHANGE "from=\"${old_leap}\" ${summary}"
+        fi
+    fi
+    if [[ "${offset_state}" != "${old_offset_state}" ]]; then
+        if [[ "${offset_state}" == high ]]; then
+            emit 4 OFFSET_HIGH "threshold_ms=${OFFSET_MS} ${summary}"
+        else
+            emit 5 OFFSET_OK "threshold_ms=${OFFSET_MS} ${summary}"
+        fi
+    fi
+}
+
+check_clients() {
+    local csv addr hits last state
+    declare -A known=()
+    csv="$("${CHRONYC}" -n -c clients 2>/dev/null)" || return 1
+
+    if [[ -f "${STATE_DIR}/clients" ]]; then
+        while read -r addr state; do
+            [[ -n "${addr}" ]] && known["${addr}"]="${state}"
+        done < "${STATE_DIR}/clients"
+    fi
+
+    : > "${STATE_DIR}/clients.new"
+    while IFS=, read -r addr hits _ _ _ last _; do
+        [[ "${hits}" =~ ^[0-9]+$ && "${hits}" -gt 0 && "${last}" =~ ^[0-9]+$ ]] || continue
+        if (( last >= STALE_SECONDS )); then state=stale; else state=active; fi
+        case "${known[${addr}]:-}|${state}" in
+            "|active") emit 6 CLIENT_NEW "addr=${addr} packets=${hits} last_seen_s=${last}" ;;
+            "|stale") emit 6 CLIENT_NEW "addr=${addr} packets=${hits} last_seen_s=${last} stale=true" ;;
+            "active|stale") emit 5 CLIENT_STALE "addr=${addr} packets=${hits} last_seen_s=${last}" ;;
+            "stale|active") emit 6 CLIENT_RETURNED "addr=${addr} packets=${hits} last_seen_s=${last}" ;;
+        esac
+        printf '%s %s\n' "${addr}" "${state}" >> "${STATE_DIR}/clients.new"
+    done <<< "${csv}"
+    mv -f "${STATE_DIR}/clients.new" "${STATE_DIR}/clients"
+}
+
+rotate_logs() {
+    local f size rotated=0
+    for f in "${LOG_DIR}"/*.log; do
+        [[ -f "${f}" ]] || continue
+        size="$(stat -c %s "${f}" 2>/dev/null || echo 0)"
+        if (( size > LOG_MAX_BYTES )); then
+            mv -f "${f}" "${f}.1"
+            rotated=1
+        fi
+    done
+    if (( rotated )); then
+        "${CHRONYC}" cyclelogs >/dev/null 2>&1 || true
+    fi
+}
+
+tick() {
+    check_tracking && check_clients
+    rotate_logs
+}
+
+mkdir -p "${STATE_DIR}"
+case "${1:-}" in
+    once) tick ;;
+    loop)
+        while true; do
+            sleep "${INTERVAL}"
+            tick
+        done
+        ;;
+    *)
+        echo "usage: chrony-emitter once | loop" >&2
+        exit 2
+        ;;
+esac

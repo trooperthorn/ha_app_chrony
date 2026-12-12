@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Owns one nat chain that redirects inbound NTP on the given interfaces to the
+# local chronyd. Usage: chrony-redirect add <iface>... | chrony-redirect remove
+set -euo pipefail
+
+readonly CHAIN='CHRONY_NTP_REDIRECT'
+
+remove() {
+    while iptables -w -t nat -C PREROUTING -j "${CHAIN}" 2>/dev/null; do
+        iptables -w -t nat -D PREROUTING -j "${CHAIN}"
+    done
+    if iptables -w -t nat -L "${CHAIN}" -n >/dev/null 2>&1; then
+        iptables -w -t nat -F "${CHAIN}"
+        iptables -w -t nat -X "${CHAIN}"
+    fi
+}
+
+add() {
+    remove
+    iptables -w -t nat -N "${CHAIN}"
+    for iface in "$@"; do
+        iptables -w -t nat -A "${CHAIN}" -i "${iface}" -p udp --dport 123 \
+            -j REDIRECT --to-ports 123
+    done
+    iptables -w -t nat -I PREROUTING 1 -j "${CHAIN}"
+}
+
+case "${1:-}" in
+    add)
+        shift
+        [[ $# -gt 0 ]] || { echo "chrony-redirect: no interfaces given" >&2; exit 2; }
+        add "$@"
+        echo "chrony-redirect: redirecting UDP 123 to chronyd on: $*"
+        ;;
+    remove)
+        remove
+        echo "chrony-redirect: chain ${CHAIN} removed"
+        ;;
+    *)
+        echo "usage: chrony-redirect add <iface>... | remove" >&2
+        exit 2
+        ;;
+esac

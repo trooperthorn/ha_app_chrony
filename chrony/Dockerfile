@@ -1,44 +1,35 @@
-ARG BUILD_FROM=ghcr.io/hassio-addons/base:21.1.1
+ARG BUILD_FROM=ghcr.io/hassio-addons/base:21.1.1@sha256:862209aff748649e600fc995449849739edc9777e28ffd0b24cf37bc4f39e9fd
 # hadolint ignore=DL3006
 FROM ${BUILD_FROM}
 
-# Set shell
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-# Setup base
-# hadolint ignore=DL3003
+# The base pins OpenSSL, so its fixed release is named here; tempio is the
+# base image's only Go binary and this app does not use it.
 RUN \
-    apk add --no-cache \
-        chrony=4.8-r7
+    apk upgrade --no-cache \
+    && apk add --no-cache \
+        chrony=4.8-r7 \
+        iptables=1.8.13-r0 \
+        libcrypto3=3.5.10-r0 \
+        libssl3=3.5.10-r0 \
+    && rm -f /usr/bin/tempio
 
-# Copy root filesystem
 COPY rootfs /
+RUN chmod 0755 \
+    /usr/local/bin/chrony-emitter \
+    /usr/local/bin/chrony-redirect
 
-# Build arguments
 ARG BUILD_ARCH
-ARG BUILD_DATE
-ARG BUILD_DESCRIPTION
-ARG BUILD_NAME
-ARG BUILD_REF
-ARG BUILD_REPOSITORY
 ARG BUILD_VERSION
 
-# Labels
 LABEL \
-    io.hass.name="${BUILD_NAME}" \
-    io.hass.description="${BUILD_DESCRIPTION}" \
+    io.hass.name="chrony (local NTP with logging)" \
+    io.hass.description="Local NTP server that logs its sync status and its clients." \
     io.hass.arch="${BUILD_ARCH}" \
-    io.hass.type="addon" \
-    io.hass.version=${BUILD_VERSION} \
-    maintainer="Paul Sinclair <hello@addons.community>" \
-    org.opencontainers.image.title="${BUILD_NAME}" \
-    org.opencontainers.image.description="${BUILD_DESCRIPTION}" \
-    org.opencontainers.image.vendor="Home Assistant Community Apps" \
-    org.opencontainers.image.authors="Paul Sinclair <hello@addons.community>" \
-    org.opencontainers.image.licenses="MIT" \
-    org.opencontainers.image.url="https://frenck.dev/home-assistant-apps" \
-    org.opencontainers.image.source="https://github.com/${BUILD_REPOSITORY}" \
-    org.opencontainers.image.documentation="https://github.com/${BUILD_REPOSITORY}/blob/main/README.md" \
-    org.opencontainers.image.created=${BUILD_DATE} \
-    org.opencontainers.image.revision=${BUILD_REF} \
-    org.opencontainers.image.version=${BUILD_VERSION}
+    io.hass.type="app" \
+    io.hass.version="${BUILD_VERSION}" \
+    org.opencontainers.image.title="chrony (local NTP with logging)" \
+    org.opencontainers.image.description="Local NTP server that logs its sync status and its clients." \
+    org.opencontainers.image.source="https://github.com/trooperthorn/ha_app_chrony" \
+    org.opencontainers.image.licenses="MIT"

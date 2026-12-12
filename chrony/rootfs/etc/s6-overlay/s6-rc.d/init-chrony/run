@@ -41,6 +41,26 @@ then
     bashio::exit.nok
 fi
 
+if bashio::config.is_empty 'allow'; then
+    bashio::exit.nok 'The "allow" option is empty, so chrony would serve no client.'
+fi
+for net in $(bashio::config 'allow'); do
+    if [[ ! "${net}" =~ ^[0-9A-Fa-f:.]+(/[0-9]{1,3})?$ ]]; then
+        bashio::exit.nok "\"allow\" entry '${net}' is not an address or CIDR subnet."
+    fi
+done
+
+for iface in $(bashio::config 'enforce_interfaces'); do
+    if [[ ! "${iface}" =~ ^[A-Za-z0-9_.@-]{1,15}$ ]]; then
+        bashio::exit.nok "\"enforce_interfaces\" entry '${iface}' is not an interface name."
+    fi
+done
+
+if bashio::config.has_value 'syslog_host' \
+    && [[ ! "$(bashio::config 'syslog_host')" =~ ^[A-Za-z0-9.:-]{1,253}$ ]]; then
+    bashio::exit.nok '"syslog_host" is not a host name or address.'
+fi
+
 # Write configuration file
 mode=$(bashio::config 'mode')
 bashio::log.debug "Running in NTP mode: ${mode}"
@@ -51,3 +71,10 @@ for server in $(bashio::config "ntp_${mode}"); do
 done
 
 echo "initstepslew 10 ${serverlist[*]}" >> ${CHRONY_CONF}
+
+for net in $(bashio::config 'allow'); do
+    echo "allow ${net}" >> ${CHRONY_CONF}
+done
+
+mkdir -p /data/chrony/log
+chown -R chrony:chrony /data/chrony
