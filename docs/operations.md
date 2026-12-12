@@ -51,6 +51,11 @@ Renovate bumps of the base image land in `build.yaml`, which this fork
 deleted; carry the new tag into the Dockerfile `ARG BUILD_FROM` and re-pin
 the digest with `docker buildx imagetools inspect`.
 
+The base image pins `libssl3` and `libcrypto3` in its apk world, so
+`apk upgrade` does not move them. When the Security workflow's Grype scan
+reports a fixed OpenSSL, name the fixed release in the Dockerfile's
+`apk add` line. Drop those two pins once a base release carries the fix.
+
 ## Before installing on the production host
 
 The Home Assistant host is production (house DNS and the IoT gateway).

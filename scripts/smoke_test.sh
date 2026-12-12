@@ -91,6 +91,13 @@ printf '{"result":"ok","data":{"name":"chrony","version":"smoke"}}' > "${WORK}/w
 docker run -d --name "${NET}-sup" --network "${NET}" --network-alias supervisor \
     -v "${WORK}/www:/www:ro" -w /www "${SUPERVISOR_IMAGE}" python -m http.server 80 >/dev/null
 
+# Start the app only once both stand-ins answer.
+for _ in $(seq 1 30); do
+    docker exec "${NET}-sup" python -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1/addons/self/info")' 2>/dev/null \
+        && docker exec "${NET}-log" test -f /tmp/syslog.txt && break
+    sleep 1
+done
+
 docker run -d --name "${NET}-app" --network "container:${NET}-holder" \
     --cap-add NET_ADMIN -v "${WORK}/data:/data" "${IMAGE}" >/dev/null
 

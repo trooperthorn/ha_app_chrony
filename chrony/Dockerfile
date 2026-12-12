@@ -4,10 +4,16 @@ FROM ${BUILD_FROM}
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
+# The base pins OpenSSL, so its fixed release is named here; tempio is the
+# base image's only Go binary and this app does not use it.
 RUN \
-    apk add --no-cache \
+    apk upgrade --no-cache \
+    && apk add --no-cache \
         chrony=4.8-r7 \
-        iptables=1.8.13-r0
+        iptables=1.8.13-r0 \
+        libcrypto3=3.5.10-r0 \
+        libssl3=3.5.10-r0 \
+    && rm -f /usr/bin/tempio
 
 COPY rootfs /
 RUN chmod 0755 \
